@@ -2,7 +2,6 @@ from ..dao import FlightConnectionDAO, FlightDAO
 
 
 class FlightConnectionService:
-    """M:N flights <-> flights: з якого рейсу на які можна зробити пересадку."""
     dao = FlightConnectionDAO()
     flight_dao = FlightDAO()
 

@@ -2,7 +2,6 @@ from ..dao import BookingSegmentDAO, BookingDAO, FlightDAO
 
 
 class BookingFlightService:
-    """M:N: бронювання <-> рейси (стикувальна таблиця booking_segments)."""
     dao = BookingSegmentDAO()
     booking_dao = BookingDAO()
     flight_dao = FlightDAO()

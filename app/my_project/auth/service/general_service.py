@@ -5,12 +5,10 @@ from sqlalchemy import Boolean, Date, DateTime, Enum, Integer, Numeric, SmallInt
 
 
 class GeneralService:
-    """Базова бізнес-логіка: валідація, CRUD, вибірки зі сторони зв'язку 1:M (M:1)."""
     dao = None
-    children = {}  # назва -> (DAO дочірньої таблиці, ім'я зовнішнього ключа)
+    children = {}
     readonly = {"created_at"}
 
-    # ---------- валідація ----------
     def _writable(self):
         return {c.name: c for c in self.dao.model.__table__.columns
                 if not c.primary_key and c.name not in self.readonly}
@@ -67,13 +65,11 @@ class GeneralService:
         return clean
 
     def validate(self, values):
-        """Додаткові бізнес-правила (перевизначається в нащадках)."""
+        pass
 
     def prepare(self, data):
-        """Перетворення вхідних даних до валідації (перевизначається в нащадках)."""
         return data
 
-    # ---------- CRUD ----------
     def get_all(self):
         return [o.to_dto() for o in self.dao.find_all()]
 
@@ -102,7 +98,6 @@ class GeneralService:
         self.dao.delete(obj)
         return True
 
-    # ---------- M:1 (для батьківського запису - всі дочірні) ----------
     def get_with(self, obj_id, key):
         parent = self.dao.find_by_id(obj_id)
         if not parent:

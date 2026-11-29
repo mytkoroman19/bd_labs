@@ -41,7 +41,6 @@ def make_crud_blueprint(name, prefix, service):
 
 
 def add_children_routes(bp, service, key):
-    """M:1: GET /<prefix>/<id>/<key> та GET /<prefix>/<key> (для кожного запису - його дочірні)."""
 
     @bp.get(f"/<int:obj_id>/{key}", endpoint=f"{key}_of_one")
     def of_one(obj_id):

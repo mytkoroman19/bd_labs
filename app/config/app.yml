@@ -1,5 +1,4 @@
 development:
-  # змініть логін/пароль MySQL на свої (або задайте змінну оточення DATABASE_URL)
   SQLALCHEMY_DATABASE_URI: "mysql+pymysql://root:password@localhost:3306/skyscanner"
   SQLALCHEMY_TRACK_MODIFICATIONS: false
   JSON_SORT_KEYS: false
