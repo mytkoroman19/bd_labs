@@ -191,3 +191,27 @@ class Payment(BaseModel):
     status = db.Column(db.Enum("PENDING", "SUCCEEDED", "FAILED", "REFUNDED"), nullable=False, default="PENDING")
     transaction_ref = db.Column(db.String(64), nullable=False, unique=True)
     paid_at = db.Column(db.DateTime, nullable=False, server_default=db.func.now())
+
+
+class AirlineReview(BaseModel):  # 1:M airlines -> airline_reviews, БЕЗ фізичного FK (цілісність - тригерами)
+    __tablename__ = "airline_reviews"
+    __table_args__ = (db.CheckConstraint("rating BETWEEN 1 AND 5"),)
+    review_id = db.Column(db.Integer, primary_key=True)
+    airline_id = db.Column(db.Integer, nullable=False)
+    author_name = db.Column(db.String(100), nullable=False)
+    rating = db.Column(db.SmallInteger, nullable=False)
+    comment = db.Column(db.String(255))
+    created_at = db.Column(db.DateTime, nullable=False, server_default=db.func.now())
+
+
+class FlightUpdateLog(BaseModel):  # заповнюється тригером trg_flights_au_log
+    __tablename__ = "flights_update_log"
+    log_id = db.Column(db.Integer, primary_key=True)
+    flight_id = db.Column(db.Integer, nullable=False)
+    flight_number = db.Column(db.String(8), nullable=False)
+    old_status = db.Column(db.String(20))
+    new_status = db.Column(db.String(20))
+    old_price = db.Column(db.Numeric(10, 2))
+    new_price = db.Column(db.Numeric(10, 2))
+    changed_by = db.Column(db.String(100), nullable=False)
+    changed_at = db.Column(db.DateTime, nullable=False, server_default=db.func.now())

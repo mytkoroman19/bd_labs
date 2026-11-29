@@ -14,3 +14,6 @@ from .payment_service import PaymentService
 from .airline_airport_service import AirlineAirportService
 from .booking_flight_service import BookingFlightService
 from .flight_connection_service import FlightConnectionService
+from .airline_review_service import AirlineReviewService
+from .log_service import LogService
+from .procedure_service import ProcedureService

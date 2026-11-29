@@ -141,3 +141,26 @@ def test_restrict_and_cascade(client):
     assert client.delete(f"/flights/{s['f1']}").status_code == 409
     assert client.delete(f"/bookings/{s['booking']}").status_code == 204
     assert client.get(f"/bookings/{s['booking']}/flights").status_code == 404
+
+
+def test_airline_reviews_one_to_many(client):
+    s = seed(client)
+    rid = make(client, "/reviews", {"airline_id": s["lot"], "author_name": "Olena", "rating": 5, "comment": "On time"}, "review_id")
+    r = client.get(f"/airlines/{s['lot']}/reviews").get_json()
+    assert r["reviews"][0]["review_id"] == rid
+    assert client.get("/airlines/reviews").get_json()[0]["reviews"][0]["rating"] == 5
+    assert client.put(f"/reviews/{rid}", json={"rating": 4}).get_json()["rating"] == 4
+    assert client.put(f"/reviews/{rid}", json={"rating": 9}).status_code == 400
+    assert client.delete(f"/reviews/{rid}").status_code == 204
+
+
+def test_procedure_input_validation(client):
+    assert client.post("/procedures/aircraft-models", json={}).status_code == 400
+    assert client.post("/procedures/aircraft-models", json={"manufacturer": "A", "model_name": "B", "seat_capacity": 0}).status_code == 400
+    assert client.post("/procedures/airline-airports", json={"airline_name": "LOT"}).status_code == 400
+    assert client.post("/procedures/airline-airports", json={"airline_name": "LOT", "airport_name": "X", "since_date": "bad"}).status_code == 400
+    assert client.get("/procedures/price-stat?stat=MEDIAN").status_code == 400
+
+
+def test_flights_update_log_endpoint(client):
+    assert client.get("/logs/flights-updates").get_json() == []

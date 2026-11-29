@@ -7,6 +7,7 @@ from sqlalchemy.exc import IntegrityError, DataError, OperationalError, Internal
 db = SQLAlchemy()
 
 CHECK_VIOLATION = 3819
+TRIGGER_SIGNAL = 1644  # SIGNAL SQLSTATE '45000' з тригера або процедури
 
 
 def _errno(e):
@@ -50,9 +51,19 @@ def create_app(config_override=None):
     @app.errorhandler(InternalError)
     def db_error(e):
         db.session.rollback()
-        if _errno(e) == CHECK_VIOLATION:
+        errno = _errno(e)
+        if errno == TRIGGER_SIGNAL:
+            return jsonify({"error": "Rejected by database trigger", "detail": str(e.orig.args[1])}), 409
+        if errno == CHECK_VIOLATION:
             return jsonify({"error": "Check constraint violated", "detail": str(e.orig)}), 400
         return jsonify({"error": "Database error", "detail": str(e.orig)}), 500
+
+    from .auth.dao import ProcedureError
+
+    @app.errorhandler(ProcedureError)
+    def procedure_error(e):
+        status = 400 if e.errno in (TRIGGER_SIGNAL, CHECK_VIOLATION) else 409 if e.errno in (1062, 1451, 1452) else 500
+        return jsonify({"error": "Stored procedure failed", "detail": str(e)}), status
 
     @app.errorhandler(404)
     def not_found(e):

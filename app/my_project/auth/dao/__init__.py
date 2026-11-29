@@ -14,3 +14,6 @@ from .payment_dao import PaymentDAO
 from .airline_base_airport_dao import AirlineBaseAirportDAO
 from .booking_segment_dao import BookingSegmentDAO
 from .flight_connection_dao import FlightConnectionDAO
+from .airline_review_dao import AirlineReviewDAO
+from .flight_update_log_dao import FlightUpdateLogDAO
+from .procedure_dao import ProcedureDAO, ProcedureError

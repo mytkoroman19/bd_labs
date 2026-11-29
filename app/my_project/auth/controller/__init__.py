@@ -10,3 +10,6 @@ from .passenger_controller import passenger_bp
 from .booking_controller import booking_bp
 from .ticket_controller import ticket_bp
 from .payment_controller import payment_bp
+from .review_controller import review_bp
+from .log_controller import log_bp
+from .procedure_controller import procedure_bp

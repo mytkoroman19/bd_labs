@@ -6,6 +6,7 @@ service = AirlineService()
 links = AirlineAirportService()
 airline_bp = make_crud_blueprint("airline", "/airlines", service)
 add_children_routes(airline_bp, service, "flights")   # M:1
+add_children_routes(airline_bp, service, "reviews")   # M:1 (зв'язок без FK, цілісність - тригерами)
 
 
 # M:N: для кожної авіакомпанії - її базові аеропорти
