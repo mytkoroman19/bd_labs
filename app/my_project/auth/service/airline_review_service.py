@@ -3,7 +3,6 @@ from .general_service import GeneralService
 
 
 class AirlineReviewService(GeneralService):
-    """Відгуки про авіакомпанії. Існування airline_id перевіряють тригери в БД."""
     dao = AirlineReviewDAO()
     children = {}
 

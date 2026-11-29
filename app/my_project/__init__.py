@@ -7,7 +7,7 @@ from sqlalchemy.exc import IntegrityError, DataError, OperationalError, Internal
 db = SQLAlchemy()
 
 CHECK_VIOLATION = 3819
-TRIGGER_SIGNAL = 1644  # SIGNAL SQLSTATE '45000' з тригера або процедури
+TRIGGER_SIGNAL = 1644
 
 
 def _errno(e):

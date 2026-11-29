@@ -5,11 +5,10 @@ from .crud import make_crud_blueprint, add_children_routes, json_body, not_found
 service = BookingService()
 links = BookingFlightService()
 booking_bp = make_crud_blueprint("booking", "/bookings", service)
-add_children_routes(booking_bp, service, "payments")   # M:1
-add_children_routes(booking_bp, service, "tickets")   # M:1
+add_children_routes(booking_bp, service, "payments")
+add_children_routes(booking_bp, service, "tickets")
 
 
-# M:N: для кожного бронювання - його рейси (сегменти)
 @booking_bp.get("/flights")
 def all_with_flights():
     return jsonify(links.all_bookings_with_flights())

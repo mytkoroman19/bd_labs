@@ -4,7 +4,6 @@ from ..dao import AirlineBaseAirportDAO, AirlineDAO, AirportDAO
 
 
 class AirlineAirportService:
-    """M:N: авіакомпанії <-> аеропорти (стикувальна таблиця airline_base_airports)."""
     dao = AirlineBaseAirportDAO()
     airline_dao = AirlineDAO()
     airport_dao = AirportDAO()

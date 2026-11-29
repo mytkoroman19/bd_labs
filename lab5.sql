@@ -1,14 +1,5 @@
--- =====================================================================
--- Лабораторна робота №5. Stored programs in MySQL. Варіант 77: Skyscanner
--- Спершу виконайте data.sql (створення БД), потім цей файл:
---   mysql -u root -p < lab5.sql
--- Скрипт можна запускати повторно.
--- =====================================================================
 USE skyscanner;
 
--- ---------------------------------------------------------------------
--- Очищення (щоб скрипт можна було запускати повторно)
--- ---------------------------------------------------------------------
 DROP TRIGGER IF EXISTS trg_airline_reviews_bi;
 DROP TRIGGER IF EXISTS trg_airline_reviews_bu;
 DROP TRIGGER IF EXISTS trg_airlines_bd_reviews;
@@ -26,13 +17,9 @@ DROP FUNCTION IF EXISTS fn_flight_price_stat;
 DROP TABLE IF EXISTS airline_reviews;
 DROP TABLE IF EXISTS flights_update_log;
 
--- =====================================================================
--- 1. Нова таблиця airline_reviews зі зв'язком 1:M до airlines
---    БЕЗ фізичного FOREIGN KEY. Цілісність забезпечують тригери.
--- =====================================================================
 CREATE TABLE airline_reviews (
   review_id   INT UNSIGNED NOT NULL AUTO_INCREMENT,
-  airline_id  INT UNSIGNED NOT NULL,              -- логічне посилання на airlines.airline_id
+  airline_id  INT UNSIGNED NOT NULL,
   author_name VARCHAR(100) NOT NULL,
   rating      TINYINT UNSIGNED NOT NULL,
   comment     VARCHAR(255) NULL,
@@ -42,7 +29,6 @@ CREATE TABLE airline_reviews (
   CONSTRAINT chk_airline_reviews_rating CHECK (rating BETWEEN 1 AND 5)
 ) ENGINE = InnoDB;
 
--- Журнал змін рейсів (для тригера 3.3)
 CREATE TABLE flights_update_log (
   log_id        INT UNSIGNED NOT NULL AUTO_INCREMENT,
   flight_id     INT UNSIGNED NOT NULL,
@@ -58,10 +44,6 @@ CREATE TABLE flights_update_log (
 
 DELIMITER $$
 
--- ---------------------------------------------------------------------
--- 1. Тригери, що замінюють FOREIGN KEY airline_reviews.airline_id -> airlines.airline_id
--- ---------------------------------------------------------------------
--- (дочірня таблиця) не можна додати відгук на неіснуючу авіакомпанію
 CREATE TRIGGER trg_airline_reviews_bi BEFORE INSERT ON airline_reviews
 FOR EACH ROW
 BEGIN
@@ -71,7 +53,6 @@ BEGIN
   END IF;
 END$$
 
--- (дочірня таблиця) не можна перенести відгук на неіснуючу авіакомпанію
 CREATE TRIGGER trg_airline_reviews_bu BEFORE UPDATE ON airline_reviews
 FOR EACH ROW
 BEGIN
@@ -81,7 +62,6 @@ BEGIN
   END IF;
 END$$
 
--- (батьківська таблиця) не можна видалити авіакомпанію, у якої є відгуки (RESTRICT)
 CREATE TRIGGER trg_airlines_bd_reviews BEFORE DELETE ON airlines
 FOR EACH ROW
 BEGIN
@@ -91,7 +71,6 @@ BEGIN
   END IF;
 END$$
 
--- (батьківська таблиця) не можна змінити airline_id авіакомпанії, у якої є відгуки
 CREATE TRIGGER trg_airlines_bu_reviews BEFORE UPDATE ON airlines
 FOR EACH ROW
 BEGIN
@@ -104,7 +83,6 @@ END$$
 
 DELIMITER ;
 
--- Тестові відгуки (тригери вже перевіряють airline_id)
 INSERT INTO airline_reviews (airline_id, author_name, rating, comment) VALUES
   (1, 'Olena Koval',      5, 'Comfortable flight from Rzeszow to Warsaw'),
   (1, 'Taras Bondar',     4, 'Good connection in Warsaw'),
@@ -115,10 +93,6 @@ INSERT INTO airline_reviews (airline_id, author_name, rating, comment) VALUES
 
 DELIMITER $$
 
--- =====================================================================
--- 3. Три довільні тригери
--- =====================================================================
--- 3.1  Заборонити видалення рядків з таблиці countries (довідник країн)
 CREATE TRIGGER trg_countries_bd_forbid BEFORE DELETE ON countries
 FOR EACH ROW
 BEGIN
@@ -126,7 +100,6 @@ BEGIN
     SET MESSAGE_TEXT = 'Deleting rows from countries is forbidden';
 END$$
 
--- 3.2  Перша літера email має збігатися з першою літерою сусіднього поля first_name
 CREATE TRIGGER trg_users_bi_letter BEFORE INSERT ON users
 FOR EACH ROW
 BEGIN
@@ -145,8 +118,6 @@ BEGIN
   END IF;
 END$$
 
--- 3.3  Журнал зі штампом часу при модифікації даних у flights
---      (записується, коли змінюється статус або ціна рейсу)
 CREATE TRIGGER trg_flights_au_log AFTER UPDATE ON flights
 FOR EACH ROW
 BEGIN
@@ -158,9 +129,6 @@ BEGIN
   END IF;
 END$$
 
--- =====================================================================
--- 2.a  Параметризована вставка у таблицю aircraft_models
--- =====================================================================
 CREATE PROCEDURE sp_insert_aircraft_model(
   IN p_manufacturer  VARCHAR(100),
   IN p_model_name    VARCHAR(100),
@@ -180,10 +148,6 @@ BEGIN
   SELECT * FROM aircraft_models WHERE aircraft_model_id = LAST_INSERT_ID();
 END$$
 
--- =====================================================================
--- 2.b  Зв'язок M:M: вставка в airline_base_airports за реальними значеннями
---      (назва авіакомпанії + назва аеропорту), а не за id
--- =====================================================================
 CREATE PROCEDURE sp_add_airline_base_airport(
   IN p_airline_name VARCHAR(150),
   IN p_airport_name VARCHAR(150),
@@ -217,10 +181,6 @@ BEGIN
    WHERE aba.airline_id = v_airline_id AND aba.airport_id = v_airport_id;
 END$$
 
--- =====================================================================
--- 2.c  Пакет: вставка 10 рядків у aircraft_models у форматі Noname<№>
---      Нумерація продовжується з найбільшого вже існуючого номера.
--- =====================================================================
 CREATE PROCEDURE sp_insert_noname_batch()
 BEGIN
   DECLARE v_i INT DEFAULT 1;
@@ -243,10 +203,6 @@ BEGIN
     FROM aircraft_models WHERE aircraft_model_id > v_prev_max ORDER BY aircraft_model_id;
 END$$
 
--- =====================================================================
--- 2.d  Користувацька функція: Max / Min / Sum / Avg для flights.base_price
---      і процедура, яка викликає її у SELECT
--- =====================================================================
 CREATE FUNCTION fn_flight_price_stat(p_stat VARCHAR(10))
 RETURNS DECIMAL(12,2)
 READS SQL DATA
@@ -269,11 +225,6 @@ BEGIN
          fn_flight_price_stat(p_stat) AS value;
 END$$
 
--- =====================================================================
--- 2.e (i)  Курсор: динамічно створити 2 таблиці з штампом часу в імені
---          (структура = airlines) і випадково розкидати рядки airlines
---          між ними. Кожен запуск створює нову пару таблиць.
--- =====================================================================
 CREATE PROCEDURE sp_split_airlines_random()
 BEGIN
   DECLARE v_id INT UNSIGNED;

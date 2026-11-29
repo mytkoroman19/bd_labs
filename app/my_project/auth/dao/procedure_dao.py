@@ -7,7 +7,6 @@ from ... import db
 
 
 class ProcedureError(Exception):
-    """Помилка збереженої процедури (SIGNAL або помилка СУБД)."""
 
     def __init__(self, message, errno=None):
         super().__init__(message)
@@ -23,16 +22,15 @@ def _jsonable(value):
 
 
 class ProcedureDAO:
-    """Виклик збережених процедур MySQL (CALL ...)."""
 
     def call(self, name, args=()):
-        conn = db.session.connection().connection  # DBAPI-з'єднання PyMySQL
+        conn = db.session.connection().connection
         cur = conn.cursor()
         result = None
         try:
             cur.callproc(name, tuple(args))
             while True:
-                if cur.description and result is None:  # перший набір результатів
+                if cur.description and result is None:
                     cols = [d[0] for d in cur.description]
                     result = [{c: _jsonable(v) for c, v in zip(cols, row)} for row in cur.fetchall()]
                 if not cur.nextset():

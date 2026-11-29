@@ -5,11 +5,10 @@ from .crud import make_crud_blueprint, add_children_routes, json_body, not_found
 service = AirlineService()
 links = AirlineAirportService()
 airline_bp = make_crud_blueprint("airline", "/airlines", service)
-add_children_routes(airline_bp, service, "flights")   # M:1
-add_children_routes(airline_bp, service, "reviews")   # M:1 (зв'язок без FK, цілісність - тригерами)
+add_children_routes(airline_bp, service, "flights")
+add_children_routes(airline_bp, service, "reviews")
 
 
-# M:N: для кожної авіакомпанії - її базові аеропорти
 @airline_bp.get("/airports")
 def all_with_airports():
     return jsonify(links.all_airlines_with_airports())

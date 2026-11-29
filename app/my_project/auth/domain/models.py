@@ -58,7 +58,7 @@ class Airline(BaseModel):
     website = db.Column(db.String(255))
 
 
-class AirlineBaseAirport(BaseModel):  # M:N airlines <-> airports
+class AirlineBaseAirport(BaseModel):
     __tablename__ = "airline_base_airports"
     airline_id = db.Column(db.Integer, db.ForeignKey("airlines.airline_id", ondelete="CASCADE"), primary_key=True)
     airport_id = db.Column(db.Integer, db.ForeignKey("airports.airport_id", ondelete="RESTRICT"), primary_key=True)
@@ -95,7 +95,7 @@ class Flight(BaseModel):
                        nullable=False, default="SCHEDULED")
 
 
-class FlightConnection(BaseModel):  # M:N flights <-> flights (пересадки)
+class FlightConnection(BaseModel):
     __tablename__ = "flight_connections"
     __table_args__ = (db.CheckConstraint("inbound_flight_id <> outbound_flight_id"),)
     inbound_flight_id = db.Column(db.Integer, db.ForeignKey("flights.flight_id", ondelete="RESTRICT"), primary_key=True)
@@ -151,7 +151,7 @@ class Booking(BaseModel):
     status = db.Column(db.Enum("PENDING", "CONFIRMED", "CANCELLED", "COMPLETED"), nullable=False, default="PENDING")
 
 
-class BookingSegment(BaseModel):  # M:N bookings <-> flights
+class BookingSegment(BaseModel):
     __tablename__ = "booking_segments"
     __table_args__ = (db.UniqueConstraint("booking_id", "flight_id"),
                       db.CheckConstraint("segment_order >= 1"))
@@ -193,7 +193,7 @@ class Payment(BaseModel):
     paid_at = db.Column(db.DateTime, nullable=False, server_default=db.func.now())
 
 
-class AirlineReview(BaseModel):  # 1:M airlines -> airline_reviews, БЕЗ фізичного FK (цілісність - тригерами)
+class AirlineReview(BaseModel):
     __tablename__ = "airline_reviews"
     __table_args__ = (db.CheckConstraint("rating BETWEEN 1 AND 5"),)
     review_id = db.Column(db.Integer, primary_key=True)
@@ -204,7 +204,7 @@ class AirlineReview(BaseModel):  # 1:M airlines -> airline_reviews, БЕЗ фі�
     created_at = db.Column(db.DateTime, nullable=False, server_default=db.func.now())
 
 
-class FlightUpdateLog(BaseModel):  # заповнюється тригером trg_flights_au_log
+class FlightUpdateLog(BaseModel):
     __tablename__ = "flights_update_log"
     log_id = db.Column(db.Integer, primary_key=True)
     flight_id = db.Column(db.Integer, nullable=False)

@@ -1,13 +1,8 @@
--- Лабораторні роботи №4-5, варіант 77: Skyscanner
--- Створення БД skyscanner, заповнення даними та індекси (на основі ЛР3).
--- Скрипт можна запускати декілька разів підряд.
-
 CREATE DATABASE IF NOT EXISTS skyscanner
   DEFAULT CHARACTER SET utf8mb4
   DEFAULT COLLATE utf8mb4_unicode_ci;
 USE skyscanner;
 
--- Видалення таблиць (у зворотному до створення порядку)
 DROP TABLE IF EXISTS payments;
 DROP TABLE IF EXISTS tickets;
 DROP TABLE IF EXISTS booking_segments;
@@ -24,10 +19,6 @@ DROP TABLE IF EXISTS airports;
 DROP TABLE IF EXISTS cities;
 DROP TABLE IF EXISTS countries;
 
--- =====================================================================
--- СТВОРЕННЯ ТАБЛИЦЬ
--- =====================================================================
-
 CREATE TABLE countries (
   country_id   INT UNSIGNED NOT NULL AUTO_INCREMENT,
   iso_code     CHAR(2)      NOT NULL,
@@ -37,7 +28,6 @@ CREATE TABLE countries (
   UNIQUE KEY uq_countries_name (name)
 ) ENGINE = InnoDB;
 
--- timezone перенесено з airports у cities (3НФ: часовий пояс залежить від міста)
 CREATE TABLE cities (
   city_id      INT UNSIGNED NOT NULL AUTO_INCREMENT,
   country_id   INT UNSIGNED NOT NULL,
@@ -73,7 +63,6 @@ CREATE TABLE airlines (
     REFERENCES countries (country_id) ON UPDATE CASCADE ON DELETE RESTRICT
 ) ENGINE = InnoDB;
 
--- Базові аеропорти авіакомпаній (зв'язок M:M)
 CREATE TABLE airline_base_airports (
   airline_id   INT UNSIGNED NOT NULL,
   airport_id   INT UNSIGNED NOT NULL,
@@ -123,7 +112,6 @@ CREATE TABLE flights (
   CONSTRAINT chk_flights_price    CHECK (base_price >= 0)
 ) ENGINE = InnoDB;
 
--- Connected flights: рейси, які можна поєднати в пересадку
 CREATE TABLE flight_connections (
   inbound_flight_id  INT UNSIGNED NOT NULL,
   outbound_flight_id INT UNSIGNED NOT NULL,
@@ -182,7 +170,6 @@ CREATE TABLE passengers (
     REFERENCES countries (country_id) ON UPDATE CASCADE ON DELETE RESTRICT
 ) ENGINE = InnoDB;
 
--- Загальна сума бронювання не зберігається (обчислюється з tickets) - 3НФ
 CREATE TABLE bookings (
   booking_id        INT UNSIGNED NOT NULL AUTO_INCREMENT,
   booking_reference CHAR(6)      NOT NULL,
@@ -247,31 +234,17 @@ CREATE TABLE payments (
   CONSTRAINT chk_payments_amount CHECK (amount > 0)
 ) ENGINE = InnoDB;
 
--- =====================================================================
--- ДОДАТКОВІ ІНДЕКСИ
--- =====================================================================
-
--- 1. Пошук рейсів "звідки - куди - коли" (головний сценарій Skyscanner)
 CREATE INDEX idx_flights_search ON flights (departure_airport_id, arrival_airport_id, departure_time);
 
--- 2. Пошук і сортування рейсів за датою вильоту
 CREATE INDEX idx_flights_departure_time ON flights (departure_time);
 
--- 3. Фільтр рейсів за розміром дозволеного багажу (запити ЛР2: багаж > 20 кг, максимум багажу)
 CREATE INDEX idx_baggage_checked_kg ON baggage_allowances (checked_bag_kg);
 
--- 4. Історія покупок користувача, відсортована за датою
 CREATE INDEX idx_bookings_user_created ON bookings (user_id, created_at);
 
--- 5. Пошук користувачів за прізвищем та ім'ям
 CREATE INDEX idx_users_name ON users (last_name, first_name);
 
--- 6. Фільтр оплат за статусом
 CREATE INDEX idx_payments_status ON payments (status);
-
--- =====================================================================
--- ЗАПОВНЕННЯ ДАНИМИ (від батьківських таблиць до дочірніх)
--- =====================================================================
 
 INSERT INTO countries (country_id, iso_code, name) VALUES
   (1, 'UA', 'Ukraine'),
